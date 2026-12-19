@@ -2,6 +2,17 @@ AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
 Description: Blanket Run, winter donation logistics (Winter Hacks 2026)
 
+Parameters:
+  UseBedrock:
+    Type: String
+    Default: "0"
+    AllowedValues: ["0", "1"]
+    Description: Set to 1 to read donation messages with Amazon Bedrock
+  BedrockModelId:
+    Type: String
+    Default: "amazon.nova-lite-v1:0"
+    Description: A model or inference profile id you have access to in the Bedrock console
+
 Globals:
   Function:
     Runtime: python3.13
@@ -48,7 +59,14 @@ Resources:
         Variables:
           BUNDLES_TABLE: !Ref BundlesTable
           NEEDS_TABLE: !Ref NeedsTable
+          USE_BEDROCK: !Ref UseBedrock
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+      Timeout: 30
       Policies:
+        - Statement:
+            - Effect: Allow
+              Action: ["bedrock:InvokeModel"]
+              Resource: "*"
         - DynamoDBCrudPolicy:
             TableName: !Ref BundlesTable
         - DynamoDBCrudPolicy:

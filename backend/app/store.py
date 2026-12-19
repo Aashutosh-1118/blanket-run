@@ -109,7 +109,7 @@ class Store:
         return self._get(self.needs, "id", need_id)
 
     # ---------- writes ----------
-    def add_bundle(self, collection_point, item, qty):
+    def add_bundle(self, collection_point, item, qty, note=None):
         row = {
             "id": "b-" + uuid.uuid4().hex[:8],
             "collection_point": _text(collection_point, "collection_point"),
@@ -117,6 +117,8 @@ class Store:
             "qty": _positive_int(qty, "qty"),
             "status": "available",
         }
+        if note:
+            row["note"] = str(note).strip()[:80]
         self.c.put_item(TableName=self.bundles, Item=_to_db(row))
         return row
 

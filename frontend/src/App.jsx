@@ -70,14 +70,17 @@ export default function App() {
   }, []);
 
   async function run(fn, okText) {
+    let ok = true;
     try {
-      await fn();
-      show(okText);
+      const out = await fn();
+      show(typeof okText === "function" ? okText(out) : okText);
     } catch (e) {
       show(e.message, true);
+      ok = false;
     }
     setPicked(null);
     await refresh();
+    return ok;
   }
 
   function startClaim(bundle) {
@@ -151,6 +154,17 @@ export default function App() {
         <div className="cols">
           <section>
             <h2>Collection points</h2>
+            <PasteMessage
+              onAdd={(msg) =>
+                run(
+                  () => api.ingest(msg),
+                  (r) =>
+                    `Added ${r.created.map((b) => plural(b.qty, b.item)).join(" and ")} (read by ${
+                      r.engine === "bedrock" ? "Amazon Bedrock" : "local rules"
+                    })`
+                )
+              }
+            />
             {Object.entries(points).map(([point, list]) => (
               <div className="group" key={point}>
                 <div className="group-title">📍 {point}</div>
@@ -160,6 +174,7 @@ export default function App() {
                     <div className="grow">
                       <strong>{plural(b.qty, b.item)}</strong>
                       <StatusLine b={b} needs={needs} />
+                      {b.note && <small className="muted">🕔 {b.note}</small>}
                     </div>
                     {b.status === "available" && (
                       <Btn small onClick={() => startClaim(b)}>
@@ -293,6 +308,31 @@ function NeedCard({ n, onSave }) {
           Change request
         </Btn>
       )}
+    </div>
+  );
+}
+
+function PasteMessage({ onAdd }) {
+  const [msg, setMsg] = useState("");
+  return (
+    <div className="paste">
+      <div className="add-title">Got a WhatsApp donation message? Paste it here</div>
+      <textarea
+        value={msg}
+        onChange={(e) => setMsg(e.target.value)}
+        rows={2}
+        placeholder="5 kambal aur 2 jacket hain, Arera Colony, shaam 5 baje ke baad"
+      />
+      <Btn
+        small
+        disabled={!msg.trim()}
+        busyText="Reading..."
+        onClick={async () => {
+          if (await onAdd(msg)) setMsg("");
+        }}
+      >
+        Add from message
+      </Btn>
     </div>
   );
 }

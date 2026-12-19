@@ -27,3 +27,9 @@ Frontend (Amplify Hosting):
 
 ## AWS services
 Lambda, API Gateway (HTTP API), DynamoDB (transactions), Amplify Hosting.
+
+## Donation message reader (Hinglish)
+`POST /ingest` takes a pasted WhatsApp-style message ("5 kambal aur 2 jacket, Arera Colony, shaam 5 baje")
+and creates stock. By default it uses built-in rules, so it works offline.
+To use Amazon Bedrock instead: `sam deploy --parameter-overrides UseBedrock=1 BedrockModelId=<model id>`.
+If Bedrock fails for any reason, it falls back to the local rules and the app says which one read the message.

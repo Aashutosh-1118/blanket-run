@@ -14,6 +14,7 @@ async function call(method, path, body) {
 export const api = {
   state: () => call("GET", "/state"),
   seed: () => call("POST", "/seed"),
+  ingest: (message, collection_point) => call("POST", "/ingest", { message, collection_point }),
   addBundle: (b) => call("POST", "/bundles", b),
   addNeed: (n) => call("POST", "/needs", n),
   updateNeed: (id, requested) => call("PATCH", `/needs/${id}`, { requested }),

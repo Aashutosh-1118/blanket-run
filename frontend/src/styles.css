@@ -112,3 +112,7 @@ input:focus, select:focus { outline: 2px solid #93b4ff; border-color: var(--blue
   .stats { grid-template-columns: repeat(2, 1fr); }
   .hero h1 { font-size: 24px; }
 }
+
+.paste { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; margin-bottom: 14px; padding: 12px; border-radius: 12px; background: linear-gradient(135deg, #e8f0ff, #f4f8ff); border: 1px solid #c7d8f5; }
+.paste textarea { width: 100%; font: inherit; padding: 9px 10px; border: 1px solid #b9c8dc; border-radius: 10px; resize: vertical; }
+.paste textarea:focus { outline: 2px solid #93b4ff; border-color: var(--blue); }

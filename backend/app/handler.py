@@ -2,6 +2,7 @@
 import json
 import re
 
+from .agent import parse_message
 from .store import Conflict, Invalid, NotFound, Store
 
 _store = None
@@ -29,6 +30,13 @@ def route(s, method, path, body):
         return 201, s.seed()
     if method == "POST" and path == "/bundles":
         return 201, s.add_bundle(body.get("collection_point"), body.get("item"), body.get("qty"))
+    if method == "POST" and path == "/ingest":
+        parsed = parse_message(body.get("message"), body.get("collection_point"))
+        created = [
+            s.add_bundle(parsed["collection_point"], i["item"], i["qty"], parsed["note"])
+            for i in parsed["items"]
+        ]
+        return 201, {"created": created, "engine": parsed["engine"]}
     if method == "POST" and path == "/needs":
         return 201, s.add_need(body.get("shelter"), body.get("item"), body.get("requested"))
 
