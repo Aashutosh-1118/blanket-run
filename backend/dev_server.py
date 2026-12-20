@@ -4,7 +4,8 @@ Needs: pip install moto[dynamodb] boto3
 """
 import json
 import os
-from http.server import BaseHTTPRequestHandler, HTTPServer
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 os.environ.setdefault("AWS_DEFAULT_REGION", "ap-south-1")
 os.environ.setdefault("AWS_ACCESS_KEY_ID", "test")
@@ -27,6 +28,10 @@ for t in ("bundles", "needs"):
         BillingMode="PAY_PER_REQUEST",
     )
 STORE = Store(_c, "bundles", "needs")
+# moto (the fake DynamoDB) is not safe for truly simultaneous requests, so locally we handle
+# one request at a time. Real DynamoDB checks claim conditions atomically on its own, so the
+# real race test is: python scripts/race.py <your AWS API url>
+LOCK = threading.Lock()
 
 
 class H(BaseHTTPRequestHandler):
@@ -44,7 +49,8 @@ class H(BaseHTTPRequestHandler):
         n = int(self.headers.get("Content-Length") or 0)
         body = self.rfile.read(n).decode() if n else None
         event = {"requestContext": {"http": {"method": self.command}}, "rawPath": self.path.split("?")[0], "body": body}
-        r = lambda_handler(event, None, STORE)
+        with LOCK:
+            r = lambda_handler(event, None, STORE)
         self.send_response(r["statusCode"])
         self._cors()
         self.send_header("Content-Type", "application/json")
@@ -57,6 +63,10 @@ class H(BaseHTTPRequestHandler):
         pass
 
 
+class Server(ThreadingHTTPServer):
+    request_queue_size = 128  # allow many simultaneous requests (used by scripts/race.py)
+
+
 if __name__ == "__main__":
     print("API on http://localhost:3000")
-    HTTPServer(("", 3000), H).serve_forever()
+    Server(("", 3000), H).serve_forever()
